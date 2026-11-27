@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SnapPulse — Camera & Chat Beta</title>
+  <meta name="theme-color" content="#0b0e17" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    html, body { height: 100%; background: #0b0e17; color: #f8fafc; overflow: hidden; }
+    .app { display: flex; flex-direction: column; height: 100%; max-width: 640px; margin: 0 auto; border-left: 1px solid #1e293b; border-right: 1px solid #1e293b; }
+
+    header {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 10px 14px; background: #111827; border-bottom: 1px solid #1e293b;
+    }
+    .brand { font-weight: 900; font-size: 16px; color: #facc15; letter-spacing: 0.5px; }
+    .nick-wrap { display: flex; align-items: center; gap: 6px; }
+    .nick-wrap input {
+      background: #0b0e17; border: 1px solid #334155; color: #fff;
+      padding: 5px 9px; border-radius: 8px; font-size: 12px; width: 125px;
+    }
+
+    .tabs { display: flex; background: #0f172a; border-bottom: 1px solid #1e293b; }
+    .tab-btn {
+      flex: 1; padding: 11px 8px; border: none; background: transparent;
+      color: #94a3b8; font-weight: 800; font-size: 13px; cursor: pointer;
+      border-bottom: 2px solid transparent;
+    }
+    .tab-btn.active { color: #facc15; border-bottom-color: #facc15; background: rgba(250, 204, 21, 0.06); }
+
+    .view { display: none; flex: 1; flex-direction: column; overflow: hidden; }
+    .view.active { display: flex; }
+
+    .cam-stage {
+      position: relative; flex: 1; background: #05070d;
+      display: flex; align-items: center; justify-content: center; overflow: hidden;
+    }
+    video#camVideo, canvas#snapCanvas {
+      width: 100%; height: 100%; object-fit: cover;
+    }
+    canvas#snapCanvas { display: none; position: absolute; inset: 0; }
+    .cam-placeholder { text-align: center; padding: 20px; color: #94a3b8; font-size: 13px; }
+
+    .filters-bar {
+      display: flex; gap: 6px; padding: 8px 10px; background: #111827;
+      overflow-x: auto; border-top: 1px solid #1e293b;
+    }
+    .f-chip {
+      padding: 6px 12px; border-radius: 99px; border: 1px solid #334155;
+      background: #1e293b; color: #e2e8f0; font-size: 12px; font-weight: 700;
+      cursor: pointer; white-space: nowrap;
+    }
+    .f-chip.active { background: #facc15; color: #111827; border-color: #facc15; }
+
+    .snap-controls {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 10px 14px; background: #0f172a; border-top: 1px solid #1e293b; flex-wrap: wrap;
+    }
+    .snap-controls input {
+      flex: 1; min-width: 140px; background: #1e293b; border: 1px solid #334155;
+      color: #fff; padding: 8px 10px; border-radius: 10px; font-size: 13px;
+    }
+    .btn {
+      padding: 8px 13px; border-radius: 10px; border: none; font-weight: 800;
+      font-size: 12px; cursor: pointer;
+    }
+    .btn-yellow { background: #facc15; color: #111827; }
+    .btn-blue { background: #38bdf8; color: #061322; }
+    .btn-dark { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; }
+
+    .chat-room-bar {
+      display: flex; gap: 6px; padding: 8px 12px; background: #111827;
+      border-bottom: 1px solid #1e293b; align-items: center;
+    }
+    .chat-room-bar select {
+      background: #0b0e17; color: #fff; border: 1px solid #334155;
+      padding: 6px 10px; border-radius: 8px; font-size: 12px; font-weight: 700;
+    }
+    .messages {
+      flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .msg {
+      max-width: 82%; background: #1e293b; border: 1px solid #334155;
+      border-radius: 14px; padding: 8px 12px; font-size: 13px; align-self: flex-start;
+    }
+    .msg.mine { background: #1d4ed8; border-color: #3b82f6; align-self: flex-end; }
+    .msg-meta { font-size: 11px; opacity: 0.78; margin-bottom: 3px; font-weight: 700; }
+    .msg img { margin-top: 6px; max-width: 210px; border-radius: 10px; display: block; border: 1px solid rgba(255,255,255,0.2); }
+
+    .chat-form {
+      display: flex; gap: 8px; padding: 10px 12px; background: #111827; border-top: 1px solid #1e293b;
+    }
+    .chat-form input {
+      flex: 1; background: #0b0e17; border: 1px solid #334155; color: #fff;
+      padding: 9px 12px; border-radius: 10px; font-size: 13px;
+    }
+
+    .vid-box {
+      flex: 1; padding: 14px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto;
+    }
+    .vid-frame {
+      position: relative; background: #05070d; border: 1px solid #334155;
+      border-radius: 16px; height: 270px; overflow: hidden; display: flex; align-items: center; justify-content: center;
+    }
+    .vid-frame video { width: 100%; height: 100%; object-fit: cover; }
+    .vid-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .hint-box {
+      background: #111827; border: 1px solid #1e293b; border-radius: 12px;
+      padding: 11px; font-size: 12px; color: #94a3b8; line-height: 1.45;
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">SnapPulse Beta</div>
+    <div class="nick-wrap">
+      <input id="nickInput" type="text" maxlength="18" value="Player_BG" placeholder="Име..." />
+    </div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="snapTab" onclick="switchTab('snapTab')">Снап</button>
+    <button class="tab-btn" data-tab="chatTab" onclick="switchTab('chatTab')">Чат</button>
+    <button class="tab-btn" data-tab="callTab" onclick="switchTab('callTab')">Видео</button>
+  </div>
+
+  <section id="snapTab" class="view active">
+    <div class="cam-stage">
+      <div id="camMsg" class="cam-placeholder">Натисни „Пусни камера“, за да направиш снап с филтър и текст.</div>
+      <video id="camVideo" autoplay playsinline muted></video>
+      <canvas id="snapCanvas"></canvas>
+    </div>
+
+    <div class="filters-bar" id="filtersBar">
+      <button class="f-chip active" data-filter="none" onclick="setFilter('none', this)">Нормален</button>
+      <button class="f-chip" data-filter="contrast(1.35) saturate(1.5)" onclick="setFilter('contrast(1.35) saturate(1.5)', this)">Неон</button>
+      <button class="f-chip" data-filter="sepia(0.65) contrast(1.15)" onclick="setFilter('sepia(0.65) contrast(1.15)', this)">Ретро</button>
+      <button class="f-chip" data-filter="grayscale(1) contrast(1.3)" onclick="setFilter('grayscale(1) contrast(1.3)', this)">Ч/Б</button>
+      <button class="f-chip" data-filter="hue-rotate(190deg) saturate(1.4)" onclick="setFilter('hue-rotate(190deg) saturate(1.4)', this)">Сайбър</button>
+    </div>
+
+    <div class="snap-controls">
+      <button class="btn btn-dark" onclick="startCamera()">Пусни камера</button>
+      <button class="btn btn-dark" onclick="switchFacing()">Обърни</button>
+      <input id="snapCaption" type="text" maxlength="60" placeholder="Текст върху снапа..." />
+      <button class="btn btn-yellow" onclick="captureSnap()">Снимай</button>
+      <button class="btn btn-blue" onclick="sendSnapToChat()">Прати в чат</button>
+    </div>
+  </section>
+
+  <section id="chatTab" class="view">
+    <div class="chat-room-bar">
+      <span style="font-size:12px; color:#94a3b8; font-weight:700;">Стая:</span>
+      <select id="roomSelect" onchange="renderMessages()">
+        <option value="general">Обща стая</option>
+        <option value="squad">Squad / Игри</option>
+        <option value="chill">Chill</option>
+      </select>
+    </div>
+    <div id="messagesList" class="messages"></div>
+    <form class="chat-form" onsubmit="sendTextMessage(event)">
+      <input id="msgInput" type="text" placeholder="Напиши съобщение..." autocomplete="off" />
+      <button class="btn btn-yellow" type="submit">Прати</button>
+    </form>
+  </section>
+
+  <section id="callTab" class="view">
+    <div class="vid-box">
+      <div class="vid-frame">
+        <div id="callPlaceholder" style="color:#94a3b8; font-size:13px; text-align:center; padding:16px;">
+          Видео панел — пусни камера/микрофон, за да провериш картина и звук на телефона.
+        </div>
+        <video id="callVideo" autoplay playsinline muted></video>
+      </div>
+      <div class="vid-actions">
+        <button class="btn btn-blue" onclick="startCallPreview()">Старт видео/аудио</button>
+        <button class="btn btn-dark" id="muteBtn" onclick="toggleMute()">Микрофон: ВКЛ</button>
+        <button class="btn btn-dark" onclick="stopCallPreview()">Спри</button>
+      </div>
+      <div class="hint-box">
+        Бележка: Този бета прототип работи в браузъра и синхронизира съобщения/снапове между отворени раздели на същия адрес. За чат и видео разговор между два различни телефона по интернет е нужен външен сървър (WebSockets / WebRTC сигнализация).
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+  const STORAGE_KEY = 'snappulse_msgs_v1';
+  const channel = ('BroadcastChannel' in window) ? new BroadcastChannel('snappulse_channel') : null;
+
+  let mediaStream = null;
+  let callStream = null;
+  let facingMode = 'user';
+  let currentFilter = 'none';
+  let lastSnapDataUrl = null;
+  let micEnabled = true;
+
+  let messages = [];
+  try { messages = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch (e) {}
+
+  if (channel) {
+    channel.onmessage = function (ev) {
+      if (ev.data && ev.data.type === 'msg') {
+        messages.push(ev.data.payload);
+        saveMessages();
+        renderMessages();
+      }
+    };
+  }
+
+  function switchTab(tabId) {
+    document.querySelectorAll('.tab-btn').forEach(function (b) {
+      b.classList.toggle('active', b.getAttribute('data-tab') === tabId);
+    });
+    document.querySelectorAll('.view').forEach(function (v) {
+      v.classList.toggle('active', v.id === tabId);
+    });
+    if (tabId === 'chatTab') renderMessages();
+  }
+
+  function setFilter(cssFilter, btn) {
+    currentFilter = cssFilter;
+    document.querySelectorAll('.f-chip').forEach(function (c) { c.classList.remove('active'); });
+    if (btn) btn.classList.add('active');
+    const vid = document.getElementById('camVideo');
+    if (vid) vid.style.filter = cssFilter;
+  }
+
+  async function startCamera() {
+    stopCamera();
+    try {
+      mediaStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: facingMode },
+        audio: false
+      });
+      const vid = document.getElementById('camVideo');
+      const cvs = document.getElementById('snapCanvas');
+      cvs.style.display = 'none';
+      lastSnapDataUrl = null;
+      vid.srcObject = mediaStream;
+      vid.style.filter = currentFilter;
+      document.getElementById('camMsg').style.display = 'none';
+    } catch (err) {
+      document.getElementById('camMsg').style.display = 'block';
+      document.getElementById('camMsg').textContent = 'Няма достъп до камерата (провери разрешенията на браузъра и HTTPS).';
+    }
+  }
+
+  function stopCamera() {
+    if (mediaStream) {
+      mediaStream.getTracks().forEach(function (t) { t.stop(); });
+      mediaStream = null;
+    }
+  }
+
+  function switchFacing() {
+    facingMode = (facingMode === 'user') ? 'environment' : 'user';
+    if (mediaStream) startCamera();
+  }
+
+  function captureSnap() {
+    const vid = document.getElementById('camVideo');
+    const cvs = document.getElementById('snapCanvas');
+    if (!mediaStream || !vid.videoWidth) {
+      alert('Първо натисни „Пусни камера“.');
+      return;
+    }
+    cvs.width = vid.videoWidth;
+    cvs.height = vid.videoHeight;
+    const ctx = cvs.getContext('2d');
+    ctx.filter = currentFilter;
+    ctx.drawImage(vid, 0, 0, cvs.width, cvs.height);
+    ctx.filter = 'none';
+
+    const caption = (document.getElementById('snapCaption').value || '').trim();
+    if (caption) {
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+      ctx.fillRect(0, cvs.height * 0.44, cvs.width, 54);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold ' + Math.max(20, Math.round(cvs.width * 0.045)) + 'px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(caption, cvs.width / 2, cvs.height * 0.44 + 27);
+    }
+
+    lastSnapDataUrl = cvs.toDataURL('image/jpeg', 0.78);
+    cvs.style.display = 'block';
+  }
+
+  function sendSnapToChat() {
+    if (!lastSnapDataUrl) captureSnap();
+    if (!lastSnapDataUrl) return;
+    const nick = (document.getElementById('nickInput').value || 'Player_BG').trim();
+    const room = document.getElementById('roomSelect').value;
+    const item = {
+      id: Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+      room: room,
+      sender: nick,
+      text: (document.getElementById('snapCaption').value || '').trim() || 'Изпрати снап',
+      img: lastSnapDataUrl,
+      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    };
+    pushMessage(item);
+    document.getElementById('snapCanvas').style.display = 'none';
+    lastSnapDataUrl = null;
+    switchTab('chatTab');
+  }
+
+  function sendTextMessage(e) {
+    e.preventDefault();
+    const inp = document.getElementById('msgInput');
+    const txt = (inp.value || '').trim();
+    if (!txt) return;
+    const nick = (document.getElementById('nickInput').value || 'Player_BG').trim();
+    const room = document.getElementById('roomSelect').value;
+    pushMessage({
+      id: Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+      room: room,
+      sender: nick,
+      text: txt,
+      img: null,
+      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    });
+    inp.value = '';
+  }
+
+  function pushMessage(item) {
+    messages.push(item);
+    saveMessages();
+    if (channel) channel.postMessage({ type: 'msg', payload: item });
+    renderMessages();
+  }
+
+  function saveMessages() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(messages.slice(-80))); } catch (e) {}
+  }
+
+  function renderMessages() {
+    const room = document.getElementById('roomSelect').value;
+    const nick = (document.getElementById('nickInput').value || 'Player_BG').trim();
+    const list = document.getElementById('messagesList');
+    list.innerHTML = '';
+
+    messages.filter(function (m) { return m.room === room; }).forEach(function (m) {
+      const div = document.createElement('div');
+      div.className = 'msg' + (m.sender === nick ? ' mine' : '');
+      const meta = document.createElement('div');
+      meta.className = 'msg-meta';
+      meta.textContent = m.sender + ' • ' + m.time;
+      div.appendChild(meta);
+
+      const body = document.createElement('div');
+      body.textContent = m.text;
+      div.appendChild(body);
+
+      if (m.img) {
+        const img = document.createElement('img');
+        img.src = m.img;
+        img.alt = 'Snap';
+        div.appendChild(img);
+      }
+      list.appendChild(div);
+    });
+    list.scrollTop = list.scrollHeight;
+  }
+
+  async function startCallPreview() {
+    stopCallPreview();
+    try {
+      callStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: true });
+      const v = document.getElementById('callVideo');
+      v.srcObject = callStream;
+      document.getElementById('callPlaceholder').style.display = 'none';
+    } catch (e) {
+      alert('Няма достъп до камера/микрофон.');
+    }
+  }
+
+  function toggleMute() {
+    micEnabled = !micEnabled;
+    if (callStream) {
+      callStream.getAudioTracks().forEach(function (t) { t.enabled = micEnabled; });
+    }
+    document.getElementById('muteBtn').textContent = 'Микрофон: ' + (micEnabled ? 'ВКЛ' : 'ИЗКЛ');
+  }
+
+  function stopCallPreview() {
+    if (callStream) {
+      callStream.getTracks().forEach(function (t) { t.stop(); });
+      callStream = null;
+    }
+    document.getElementById('callPlaceholder').style.display = 'block';
+  }
+
+  renderMessages();
+</script>
+</body>
+</html>
