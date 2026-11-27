@@ -10,31 +10,31 @@
     html, body { height: 100%; background: #0b0e17; color: #f8fafc; overflow: hidden; }
     .app { display: flex; flex-direction: column; height: 100%; max-width: 640px; margin: 0 auto; border-left: 1px solid #1e293b; border-right: 1px solid #1e293b; }
 
-    /* РЕГИСТРАЦИЯ / ВХОД */
-    #authOverlay {
-      position: fixed; inset: 0; z-index: 40;
+    /* ЕКРАН ЗА РЕГИСТРАЦИЯ */
+    #regScreen {
+      position: fixed; inset: 0; z-index: 50;
       background: radial-gradient(circle at top, #1e293b 0%, #0b0e17 75%);
-      display: none; align-items: center; justify-content: center; padding: 18px;
+      display: flex; align-items: center; justify-content: center; padding: 18px;
     }
-    #authOverlay.show { display: flex; }
-    .auth-card {
+    #regScreen.hidden { display: none; }
+    .reg-box {
       width: 100%; max-width: 400px; background: #111827; border: 1px solid #334155;
-      border-radius: 18px; padding: 20px; display: flex; flex-direction: column; gap: 12px;
+      border-radius: 18px; padding: 20px; display: flex; flex-direction: column; gap: 11px;
     }
-    .auth-card h2 { font-size: 20px; color: #facc15; text-align: center; }
-    .auth-card p { font-size: 12px; color: #94a3b8; text-align: center; line-height: 1.4; }
-    .mode-switch { display: flex; gap: 8px; }
-    .mode-btn {
+    .reg-box h2 { font-size: 21px; color: #facc15; text-align: center; }
+    .reg-box p { font-size: 12px; color: #94a3b8; text-align: center; line-height: 1.4; }
+    .type-row { display: flex; gap: 8px; }
+    .type-btn {
       flex: 1; padding: 9px; border-radius: 10px; border: 1px solid #334155;
       background: #1e293b; color: #cbd5e1; font-weight: 800; font-size: 12px; cursor: pointer;
     }
-    .mode-btn.active { background: #facc15; color: #111827; border-color: #facc15; }
-    .field {
+    .type-btn.active { background: #facc15; color: #111827; border-color: #facc15; }
+    .inp {
       width: 100%; background: #0b0e17; border: 1px solid #334155; color: #fff;
       padding: 10px 12px; border-radius: 10px; font-size: 13px; outline: none;
     }
-    .field:focus { border-color: #facc15; }
-    .auth-note { font-size: 11px; color: #64748b; text-align: center; line-height: 1.35; }
+    .inp:focus { border-color: #facc15; }
+    .reg-sub { font-size: 11px; color: #64748b; text-align: center; line-height: 1.35; }
 
     header {
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -42,12 +42,8 @@
     }
     .brand-wrap { display: flex; flex-direction: column; min-width: 0; }
     .brand { font-weight: 900; font-size: 15px; color: #facc15; letter-spacing: 0.4px; }
-    .acc-sub { font-size: 11px; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 195px; }
+    .acc-line { font-size: 11px; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 185px; }
     .hdr-right { display: flex; align-items: center; gap: 6px; }
-    .hdr-right input {
-      background: #0b0e17; border: 1px solid #334155; color: #fff;
-      padding: 6px 8px; border-radius: 8px; font-size: 12px; width: 105px;
-    }
 
     .tabs { display: flex; background: #0f172a; border-bottom: 1px solid #1e293b; }
     .tab-btn {
@@ -141,22 +137,24 @@
 </head>
 <body>
 
-<div id="authOverlay">
-  <form class="auth-card" onsubmit="submitAccount(event)">
-    <h2>SnapPulse Регистрация</h2>
-    <p>Създай или влез в профил с телефонен номер или имейл, за да запазиш данните си на устройството.</p>
+<!-- ПРОЗОРЕЦ ЗА РЕГИСТРАЦИЯ ПРИ ВЛИЗАНЕ -->
+<div id="regScreen">
+  <form class="reg-box" onsubmit="completeRegistration(event)">
+    <h2>Регистрация в SnapPulse</h2>
+    <p>Въведи име и телефонен номер или имейл, за да влезеш в приложението.</p>
 
-    <div class="mode-switch">
-      <button type="button" class="mode-btn active" id="modePhoneBtn" onclick="setRegMode('phone')">📱 По номер</button>
-      <button type="button" class="mode-btn" id="modeEmailBtn" onclick="setRegMode('email')">✉️ По имейл</button>
+    <div class="type-row">
+      <button type="button" class="type-btn active" id="btnTypePhone" onclick="chooseRegType('phone')">📱 Номер</button>
+      <button type="button" class="type-btn" id="btnTypeEmail" onclick="chooseRegType('email')">✉️ Имейл</button>
     </div>
 
-    <input class="field" id="regName" type="text" maxlength="20" placeholder="Потребителско име (напр. Angel)" required />
-    <input class="field" id="regPhone" type="tel" maxlength="20" placeholder="Телефонен номер (напр. +359 88 ...)" required />
-    <input class="field" id="regEmail" type="email" maxlength="60" placeholder="Имейл адрес (напр. name@gmail.com)" style="display:none;" />
+    <input class="inp" id="inputUsername" type="text" maxlength="20" placeholder="Потребителско име..." required />
+    <input class="inp" id="inputPhone" type="tel" maxlength="20" placeholder="Телефонен номер (напр. +35988...)" required />
+    <input class="inp" id="inputEmail" type="email" maxlength="60" placeholder="Имейл (напр. user@gmail.com)" style="display:none;" />
 
-    <button class="btn btn-yellow" type="submit" style="padding:11px; font-size:13px;">Запази и влез</button>
-    <div class="auth-note">Бета режим: профилът и съобщенията се пазят локално в този браузър без реално изпращане на SMS/имейл.</div>
+    <button class="btn btn-yellow" type="submit" style="padding:11px; font-size:13px;">Регистрирай се и влез</button>
+    <button class="btn btn-dark" type="button" onclick="enterAsGuest()">Влез като гост</button>
+    <div class="reg-sub">Бета версия: данните се пазят локално в браузъра.</div>
   </form>
 </div>
 
@@ -164,11 +162,11 @@
   <header>
     <div class="brand-wrap">
       <div class="brand">⚡ SnapPulse Beta</div>
-      <div class="acc-sub" id="accContactLabel">Без номер/имейл</div>
+      <div class="acc-line" id="headerContact">Гост</div>
     </div>
     <div class="hdr-right">
-      <input id="nickInput" type="text" maxlength="18" value="Player_BG" placeholder="Име..." onchange="syncNickFromHeader()" />
-      <button class="btn btn-dark" onclick="openAuthModal()">Профил</button>
+      <span id="headerNick" style="font-size:12px; font-weight:800; color:#e2e8f0;">Player_BG</span>
+      <button class="btn btn-dark" onclick="showRegistrationScreen()">Регистрация</button>
     </div>
   </header>
 
@@ -240,13 +238,10 @@
 
 <script>
   const STORAGE_KEY = 'snappulse_msgs_v1';
-  const PROFILE_KEY = 'snappulse_profile_v1';
   const channel = ('BroadcastChannel' in window) ? new BroadcastChannel('snappulse_channel') : null;
 
-  let regMode = 'phone';
-  let account = null;
-  try { account = JSON.parse(localStorage.getItem(PROFILE_KEY) || 'null'); } catch (e) {}
-
+  let regType = 'phone';
+  let currentUser = { name: 'Player_BG', contact: 'Гост' };
   let mediaStream = null;
   let callStream = null;
   let facingMode = 'user';
@@ -257,64 +252,48 @@
   let messages = [];
   try { messages = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch (e) {}
 
-  function setRegMode(mode) {
-    regMode = mode;
-    const isPhone = (mode === 'phone');
-    document.getElementById('modePhoneBtn').classList.toggle('active', isPhone);
-    document.getElementById('modeEmailBtn').classList.toggle('active', !isPhone);
-    const phInp = document.getElementById('regPhone');
-    const emInp = document.getElementById('regEmail');
-    phInp.style.display = isPhone ? 'block' : 'none';
-    phInp.required = isPhone;
-    emInp.style.display = !isPhone ? 'block' : 'none';
-    emInp.required = !isPhone;
+  function chooseRegType(mode) {
+    regType = mode;
+    const phoneActive = (mode === 'phone');
+    document.getElementById('btnTypePhone').classList.toggle('active', phoneActive);
+    document.getElementById('btnTypeEmail').classList.toggle('active', !phoneActive);
+
+    const pInp = document.getElementById('inputPhone');
+    const eInp = document.getElementById('inputEmail');
+    pInp.style.display = phoneActive ? 'block' : 'none';
+    pInp.required = phoneActive;
+    eInp.style.display = !phoneActive ? 'block' : 'none';
+    eInp.required = !phoneActive;
   }
 
-  function openAuthModal() {
-    if (account) {
-      document.getElementById('regName').value = account.name || '';
-      document.getElementById('regPhone').value = account.phone || '';
-      document.getElementById('regEmail').value = account.email || '';
-      setRegMode(account.email && !account.phone ? 'email' : 'phone');
-    }
-    document.getElementById('authOverlay').classList.add('show');
+  function showRegistrationScreen() {
+    document.getElementById('regScreen').classList.remove('hidden');
   }
 
-  function submitAccount(e) {
+  function completeRegistration(e) {
     e.preventDefault();
-    const name = (document.getElementById('regName').value || '').trim() || 'Player_BG';
-    const phone = (document.getElementById('regPhone').value || '').trim();
-    const email = (document.getElementById('regEmail').value || '').trim();
-    const contact = (regMode === 'phone') ? phone : email;
+    const uname = (document.getElementById('inputUsername').value || '').trim() || 'Player_BG';
+    const phone = (document.getElementById('inputPhone').value || '').trim();
+    const email = (document.getElementById('inputEmail').value || '').trim();
+    const contact = (regType === 'phone') ? phone : email;
 
     if (!contact) {
-      alert(regMode === 'phone' ? 'Въведи телефонен номер.' : 'Въведи имейл адрес.');
+      alert(regType === 'phone' ? 'Въведи телефонен номер.' : 'Въведи имейл адрес.');
       return;
     }
 
-    account = { name: name, phone: phone, email: email, contact: contact };
-    try { localStorage.setItem(PROFILE_KEY, JSON.stringify(account)); } catch (err) {}
-    applyAccountUI();
-    document.getElementById('authOverlay').classList.remove('show');
+    currentUser = { name: uname, contact: contact };
+    document.getElementById('headerNick').textContent = uname;
+    document.getElementById('headerContact').textContent = contact;
+    document.getElementById('regScreen').classList.add('hidden');
     renderMessages();
   }
 
-  function applyAccountUI() {
-    const nickInp = document.getElementById('nickInput');
-    const subEl = document.getElementById('accContactLabel');
-    if (account) {
-      nickInp.value = account.name || 'Player_BG';
-      subEl.textContent = account.contact || account.phone || account.email || 'Профил';
-    } else {
-      subEl.textContent = 'Натисни Профил за вход';
-    }
-  }
-
-  function syncNickFromHeader() {
-    const val = (document.getElementById('nickInput').value || '').trim() || 'Player_BG';
-    if (!account) account = { name: val, phone: '', email: '', contact: '' };
-    else account.name = val;
-    try { localStorage.setItem(PROFILE_KEY, JSON.stringify(account)); } catch (err) {}
+  function enterAsGuest() {
+    currentUser = { name: 'Player_BG', contact: 'Гост' };
+    document.getElementById('headerNick').textContent = 'Player_BG';
+    document.getElementById('headerContact').textContent = 'Гост';
+    document.getElementById('regScreen').classList.add('hidden');
     renderMessages();
   }
 
@@ -381,82 +360,4 @@
   function captureSnap() {
     const vid = document.getElementById('camVideo');
     const cvs = document.getElementById('snapCanvas');
-    if (!mediaStream || !vid.videoWidth) {
-      alert('Първо натисни „Пусни камера“.');
-      return;
-    }
-    cvs.width = vid.videoWidth;
-    cvs.height = vid.videoHeight;
-    const ctx = cvs.getContext('2d');
-    ctx.filter = currentFilter;
-    ctx.drawImage(vid, 0, 0, cvs.width, cvs.height);
-    ctx.filter = 'none';
-
-    const caption = (document.getElementById('snapCaption').value || '').trim();
-    if (caption) {
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
-      ctx.fillRect(0, cvs.height * 0.44, cvs.width, 54);
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold ' + Math.max(20, Math.round(cvs.width * 0.045)) + 'px system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(caption, cvs.width / 2, cvs.height * 0.44 + 27);
-    }
-
-    lastSnapDataUrl = cvs.toDataURL('image/jpeg', 0.78);
-    cvs.style.display = 'block';
-  }
-
-  function sendSnapToChat() {
-    if (!lastSnapDataUrl) captureSnap();
-    if (!lastSnapDataUrl) return;
-    const nick = (document.getElementById('nickInput').value || 'Player_BG').trim();
-    const room = document.getElementById('roomSelect').value;
-    const item = {
-      id: Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-      room: room,
-      sender: nick,
-      contact: (account && account.contact) || '',
-      text: (document.getElementById('snapCaption').value || '').trim() || 'Изпрати снап',
-      img: lastSnapDataUrl,
-      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-    };
-    pushMessage(item);
-    document.getElementById('snapCanvas').style.display = 'none';
-    lastSnapDataUrl = null;
-    switchTab('chatTab');
-  }
-
-  function sendTextMessage(e) {
-    e.preventDefault();
-    const inp = document.getElementById('msgInput');
-    const txt = (inp.value || '').trim();
-    if (!txt) return;
-    const nick = (document.getElementById('nickInput').value || 'Player_BG').trim();
-    const room = document.getElementById('roomSelect').value;
-    pushMessage({
-      id: Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-      room: room,
-      sender: nick,
-      contact: (account && account.contact) || '',
-      text: txt,
-      img: null,
-      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-    });
-    inp.value = '';
-  }
-
-  function pushMessage(item) {
-    messages.push(item);
-    saveMessages();
-    if (channel) channel.postMessage({ type: 'msg', payload: item });
-    renderMessages();
-  }
-
-  function saveMessages() {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(messages.slice(-80))); } catch (e) {}
-  }
-
-  function renderMessages() {
-    const room = document.getElementById('roomSelect').value;
-    const nick = (document.getElementById('nickInput').value || 'Player_BG').trim();
+    if (!mediaStream || !
